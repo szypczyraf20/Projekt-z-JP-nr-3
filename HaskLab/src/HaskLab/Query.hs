@@ -1,5 +1,4 @@
-import HaskLab.Audit (Reportable(..))
-
+import HaskLab.Audit (Reportable (..))
 
 data QueryResult
   = List [Integer]
@@ -10,9 +9,8 @@ data QueryResult
 
 instance Reportable QueryResult where
   toReport queryresult = case queryresult of
-    List xs      -> "Result (list): " ++ show xs
-    Count n      -> "Result (number): " ++ show n
-    Sum s        -> "Result (sum): " ++ show s
-    Max Nothing  -> "Result (maximum): none"
+    List xs -> "Result (list): " ++ show xs
+    Count n -> "Result (number): " ++ show n
+    Sum s -> "Result (sum): " ++ show s
+    Max Nothing -> "Result (maximum): none"
     Max (Just m) -> "Result (maximum): " ++ show m
-

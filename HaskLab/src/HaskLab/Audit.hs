@@ -1,9 +1,10 @@
 module HaskLab.Audit
-  ( Audit(..)
-  , tellAudit
-  , runAudit
-  , evalAudit
-  ) where
+  ( Audit (..),
+    tellAudit,
+    runAudit,
+    evalAudit,
+  )
+where
 
 data Audit a = Audit [String] a
   deriving (Show, Eq)
@@ -30,6 +31,3 @@ runAudit (Audit messages value) = (value, messages)
 
 evalAudit :: Audit a -> a
 evalAudit (Audit _ value) = value
-
-class Reportable a where toReport :: a -> String
-
