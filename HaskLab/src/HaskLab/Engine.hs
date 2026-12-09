@@ -1,4 +1,5 @@
-import HaskLab.Audit (Audit, evalAudit, tellAudit)
+module HaskLab.Engine where
+import HaskLab.Audit (Audit, tellAudit, Reportable(..))
 
 -- kod z rozdz. 12.2–12.3 Instrukcji Laboratoryjnej mnie potrzebny, ale nwm czy tak ma zostać wszysko, potrzebuje na pewno pierwszy wiersz
 
@@ -28,8 +29,7 @@ amicablePartner a
 -- amicablePartner 284              ==> Just 220
 
 -- koniec kodu z instrukcji
-class Reportable a where
-  toReport :: a -> String
+
 
 data NumberProfile = NumberProfile
   { number_value :: Integer,
@@ -50,8 +50,9 @@ instance Reportable NumberProfile where
       ++ show (factors nrProfile)
       ++ "    Decimal palindrom : "
       ++ show (palindrom_10dec nrProfile)
-      ++ "    Binary palindrom"
+      ++ "    Binary palindrom : "
       ++ show (palindrom_2bin nrProfile)
+      
 
 data CollatzResult = CollatzResult
   { crStart :: Integer,
@@ -112,7 +113,7 @@ primeFactors n
   | otherwise = go n primes
   where
     go 1 _ = []
-    go m ps@(p : restPs)
+    go m (p : restPs)
       | p * p > m = [(m, 1)]
       | m `mod` p == 0 =
           let (e, m') = stripFactor m p 0
@@ -166,20 +167,23 @@ isMonotonic xs = nonDecreasing xs || nonIncreasing xs
 fibonacci :: [Integer]
 fibonacci = 1 : 1 : zipWith (+) fibonacci (drop 1 fibonacci)
 
--- analyzeNumber :: Integer -> Audit NumberProfile
--- analyzeNumber n = do
--- aud1 <- tellAudit "Rozpoczynanie obliczen... "
-
--- aud2 <- tellAudit "Klasyfikacja liczby: " classifyNumber aud1
--- aud3 <- tellAudit "Czynniki pierwsze" primeFactors aud2
--- aud4 <- tellAudit "Sprawdzenie palindromowosci base 10" isPalindromeBase 10 n aud3
--- aud5 <- tellAudit "Sprawdzenie palindromowosci base 2" isPalindromeBase 2 n aud4
-
--- nprofile <- NumberProfile {number_value = aud1, number_class = aud2, factors = aud3, palindrom_10dec = aud4, palindrom_2bin = aud5}
-
--- evalAudit aud1
-
--- tellAudit "test" NumberProfile {number_value = n, number_class = Perfect, factors = [1, 2], palindrom_10dec = True, palindrom_2bin = True}
---
--- tellAudit "Profilowanie: " NumberProfile toReport nprofile
+analyzeNumber :: Integer -> Audit NumberProfile
+analyzeNumber n = do
+  tellAudit ("Rozpoczynam profilowanie liczby: " ++ show n)
+  let cls  = classifyNumber n
+      fcts = [(p, toInteger e) | (p, e) <- primeFactors n]
+      p10  = isPalindromeBase 10 n
+      p2   = isPalindromeBase 2 n
+  tellAudit ("Klasa liczby: " ++ show cls)
+  tellAudit ("Czynniki pierwsze: " ++ show fcts)
+  tellAudit ("Palindrom (baza 10 / baza 2): " ++ show p10 ++ " / " ++ show p2)
+  let profile = NumberProfile
+        { number_value    = n
+        , number_class    = cls
+        , factors         = fcts
+        , palindrom_10dec = p10
+        , palindrom_2bin  = p2
+        }
+  tellAudit "Zakonczono profilowanie liczby"
+  return profile
 

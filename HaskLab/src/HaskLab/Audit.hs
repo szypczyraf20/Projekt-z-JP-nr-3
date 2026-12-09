@@ -3,6 +3,7 @@ module HaskLab.Audit
     tellAudit,
     runAudit,
     evalAudit,
+    Reportable(..),
   )
 where
 
@@ -32,5 +33,6 @@ runAudit (Audit messages value) = (value, messages)
 evalAudit :: Audit a -> a
 evalAudit (Audit _ value) = value
 
+class Reportable a where toReport :: a -> String
 
 
