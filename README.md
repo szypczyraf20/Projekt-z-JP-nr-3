@@ -35,3 +35,20 @@ ghc -02 -Wall -isrc --make app/Main.hs -o hasklab
 ```powershell
 ghc -fno-code -Wall -iHaskLab\src HaskLab\src\HaskLab\Audit.hs
 ```
+
+### Uruchamianie Programu
+
+Na linuxe starczy:
+
+```bash
+./hasklab < EXAMPLES.txt
+lub
+./hasklab
+```
+Na windowsie:
+
+```powershell
+Get-Content EXAMPLES.txt | ./hasklab
+lub
+./hasklab
+```

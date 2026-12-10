@@ -2,7 +2,7 @@ module HaskLab.Query where
 
 
 import HaskLab.Audit (Audit, tellAudit, Reportable(..))
-import HaskLab.Engine (isPrime, isPalindromeBase, primes, fibonacci)
+import HaskLab.Engine (isPrime, isPalindromeBase, isHarshad, collatzLength, primes, fibonacci)
 import qualified Data.List as L
 import Text.Read (readMaybe)
 
@@ -98,15 +98,32 @@ instance Reportable QueryResult where
     ResultMax Nothing  -> "Wynik (maximum): none"
     ResultMax (Just m) -> "Wynik (maximum): " ++ show m
 
-data Command = CmdQuery Query | CmdAnalyze Integer deriving (Show, Eq)
+data Command
+  = CmdQuery Query
+  | CmdAnalyze Integer
+  | CmdCollatz Integer
+  | CmdTrace Bool
+  | CmdHelp
+  | CmdQuit
+  deriving (Show, Eq)
 
 parseCommand :: String -> Either String Command
 parseCommand input = case words input of
   [] -> Left "Puste polecenie"
+  -- nowe polecenia REPL
+  [":trace", "on"] -> Right (CmdTrace True)
+  [":trace", "off"] -> Right (CmdTrace False)
+  [":help"] -> Right CmdHelp
+  [":quit"] -> Right CmdQuit
+  ":trace" : _ -> Left "Uzycie: :trace on | :trace off"
+  ":help" : _ -> Left "Uzycie: :help"
+  ":quit" : _ -> Left "Uzycie: :quit"
+  ["collatz", nStr] -> CmdCollatz <$> parseInteger nStr
   ["analyze", nStr] -> case parseInteger nStr of
     Right n  -> Right (CmdAnalyze n)
     Left err -> Left err
-  "analyze" : _ -> Left "Użycie: analyze <liczba>"
+  "analyze" : _ -> Left "Uzycie: analyze <liczba>"
+  "collatz" : _ -> Left "Uzycie: collatz <liczba>"
   toks -> fmap CmdQuery (parseQuery toks)
 
 parseQuery :: [String] -> Either String Query
@@ -117,12 +134,14 @@ parseQuery (aggStr : restAfterAgg) = do
                       then return AlwaysTrue
                       else parseRpn rpnToks []
   return (Query agg src expr)
-parseQuery _ = Left "Nieprawidłowy format Query"
+parseQuery _ = Left "Nieprawidlowy format Query"
 
 data Predicate
   = PredPrime
   | PredPalindrome Integer
   | PredMod Integer Integer
+  | PredHarshad
+  | PredCollatzLonger Integer
   deriving (Show, Eq)
 
 
@@ -140,6 +159,14 @@ parseAtom "mod" (mStr : rStr : ts') st = do
   parseRpn ts' (Pred (PredMod m r) : st)
 parseAtom "mod" _ _ =
   Left "Niepoprawne uzycie mod (oczekiwano: mod <m> <r>)"
+-- harshad i collatz>
+parseAtom "harshad" ts st =
+  parseRpn ts (Pred PredHarshad : st)
+parseAtom "collatz>" (kStr : ts') st = do
+  k <- parseInteger kStr
+  parseRpn ts' (Pred (PredCollatzLonger k) : st)
+parseAtom "collatz>" _ _ =
+  Left "Niepoprawne uzycie collatz> (oczekiwano: collatz> <k>)"
 parseAtom other _ _ =
   Left ("Nieznany token lub predykat w ONP: " ++ other)
 
@@ -147,6 +174,9 @@ compilePred :: Predicate -> (Integer -> Bool)
 compilePred PredPrime        = isPrime
 compilePred (PredPalindrome b) = \x -> isPalindromeBase b x
 compilePred (PredMod m r)    = \x -> m /= 0 && x `mod` m == r
+compilePred PredHarshad = isHarshad
+compilePred (PredCollatzLonger k) =
+  \x -> maybe False (> k) (collatzLength x)
 
 
 evalQuery :: Query -> Audit QueryResult

@@ -1,0 +1,7 @@
+list upto 100 nat harshad prime AND
+count upto 50 nat collatz> 10 harshad AND
+list upto 10 nat collatz> 10
+analyze 28
+list take 5 nat prime AND
+collatz 6
+collatz 19

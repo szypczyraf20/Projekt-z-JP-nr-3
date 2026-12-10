@@ -65,10 +65,38 @@ instance Reportable CollatzResult where
   toReport cr =
     "Collatz("
       ++ show (crStart cr)
-      ++ "): lenfth = "
+      ++ "): length = "
       ++ show (crLength cr)
       ++ ", max = "
       ++ show (crMax cr)
+
+isHarshad :: Integer -> Bool
+isHarshad n =
+  n > 0 && n `mod` sum (toDigitsBase 10 n) == 0
+
+collatzLength :: Integer -> Maybe Integer
+collatzLength n
+  | n < 1 = Nothing
+  | otherwise = Just (go n 1)
+  where
+    go 1 steps = steps
+    go current steps = go (next current) (steps + 1)
+
+    next current
+      | even current = current `div` 2
+      | otherwise = 3 * current + 1
+
+collatzAudit :: Integer -> Either String (Audit CollatzResult)
+collatzAudit n
+  | n < 1 = Left "Polecenie collatz wymaga liczby naturalnej n >= 1."
+  | otherwise = Right (go n 0 n)
+  where
+    go current steps highest = do
+      if current == 1
+        then return (CollatzResult n (steps + 1) highest)
+        else
+          let next = if even current then current `div` 2 else 3 * current + 1
+           in go next (steps + 1) (max highest next)
 
 -- Wszystkie dzielniki dodatnie liczby n (posortowane rosnąco, bez duplikatów)
 divisors :: Integer -> [Integer]
@@ -174,9 +202,6 @@ analyzeNumber n = do
       fcts = [(p, toInteger e) | (p, e) <- primeFactors n]
       p10  = isPalindromeBase 10 n
       p2   = isPalindromeBase 2 n
-  tellAudit ("Klasa liczby: " ++ show cls)
-  tellAudit ("Czynniki pierwsze: " ++ show fcts)
-  tellAudit ("Palindrom (baza 10 / baza 2): " ++ show p10 ++ " / " ++ show p2)
   let profile = NumberProfile
         { number_value    = n
         , number_class    = cls
